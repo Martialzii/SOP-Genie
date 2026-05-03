@@ -1,0 +1,18 @@
+# SOP-Genie 🧞‍♂️
+### Automated AI Technical Documentation for Hardware Restoration
+
+**SOP-Genie** is an AI-powered agent built to help technical vendors transform messy terminal logs into high-end professional Standard Operating Procedures (SOPs).
+
+## 🚀 Vision
+In the high-paced hardware repair market, documentation is often skipped. **SOP-Genie** ensures that every repair, registry fix, and driver restoration is documented professionally for the client, increasing the perceived value of the technical work.
+
+## 🛠 Features
+- **PowerShell/CMD Log Parsing**: Paste raw logs directly from the terminal.[cite: 1]
+- **AI Formatting**: Uses Google Gemini to intelligently group actions into "Problem," "Resolution," and "Optimization."[cite: 1]
+- **PDF Export**: Generate branded PDF reports for client handovers.[cite: 1]
+- **Optimized for Legacy Hardware**: Built specifically with HDD-latency mitigation logic (180s timeouts, SysMain disabling).[cite: 1]
+
+## 🔧 Installation
+1. Clone the repo:
+   ```bash
+   git clone [https://github.com/Martialzii/SOP-Genie.git](https://github.com/Martialzii/SOP-Genie.git)
