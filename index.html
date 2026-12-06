@@ -1,0 +1,50 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>SOP-Genie Project</title>
+    <link rel="stylesheet" href="styles.css" />
+  </head>
+  <body>
+    <main class="page-shell">
+      <nav class="topbar" aria-label="Primary navigation">
+        <a class="brand" href="#" aria-label="SOP-Genie home">
+          <span class="brand-mark" aria-hidden="true">SG</span>
+          <span>SOP-Genie</span>
+        </a>
+        <div class="topbar-actions">
+          <button class="icon-button" type="button" aria-label="Notifications">
+            <svg viewBox="0 0 24 24" aria-hidden="true">
+              <path d="M18 8a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9M10 21h4" />
+            </svg>
+          </button>
+          <span class="avatar" aria-label="User profile">MC</span>
+        </div>
+      </nav>
+
+      <section class="project-header">
+        <div>
+          <p class="eyebrow">Hardware restoration workspace</p>
+          <h1>Client SOP Generator</h1>
+        </div>
+        <button class="secondary-button" type="button" id="new-sop-button">
+          <span aria-hidden="true">+</span>
+          New SOP
+        </button>
+      </section>
+
+      <project-version
+        version="2.4.0"
+        build-number="1042"
+        grade="A"
+        status="Stable"
+        updated-date="December 4, 2026"
+        updated-by="Marcus Chen"
+        notes="Added structured SOP templates, improved PowerShell log parsing, and PDF export support for client handovers."
+      ></project-version>
+    </main>
+
+    <script type="module" src="project-version.js"></script>
+  </body>
+</html>

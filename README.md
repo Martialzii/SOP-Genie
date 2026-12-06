@@ -16,3 +16,27 @@ In the high-paced hardware repair market, documentation is often skipped. **SOP-
 1. Clone the repo:
    ```bash
    git clone [https://github.com/Martialzii/SOP-Genie.git](https://github.com/Martialzii/SOP-Genie.git)
+
+## Project Version Module
+
+The project-version interface is a framework-neutral Web Component with its styles included in the module. It can be embedded in vanilla HTML or imported by a framework build without a separate stylesheet path:
+
+```html
+<script type="module" src="./project-version.js"></script>
+
+<project-version
+  project-id="hardware-restoration"
+  version="2.4.0"
+  build-number="1042"
+  dependencies='[{"name":"Runtime","version":"20.0.0"}]'
+  grade="A"
+  status="Stable"
+  updated-date="December 4, 2026"
+  updated-by="Marcus Chen"
+  notes="Release notes"
+></project-version>
+```
+
+The semantic version is edited as separate major, minor, and patch values and emitted as `version` (for example, `2.4.0`); the independent build number, dependencies, grade, status, and release notes are editable too. Provide dependencies as a JSON array of `{ "name": "...", "version": "..." }` objects; both fields are required for every entry. Saving dispatches a composed `project-version-change` event whose `detail` contains `projectId`, `version`, `major`, `minor`, `patch`, `buildNumber`, `dependencies`, `grade`, `status`, and `notes`. The host application handles persistence in its own product data model and can update the component's attributes when values change; the module does not depend on local storage or a specific framework.
+
+Grades are selected manually; the component does not calculate or assign a grade. The guide is A (excellent), B (strong), C (satisfactory), D (needs improvement), E (unsatisfactory), and F (incomplete).
