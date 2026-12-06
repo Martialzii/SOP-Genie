@@ -37,3 +37,5 @@ The project-version interface is a framework-neutral Web Component with its styl
 ```
 
 The version, build number, grade, status, and release notes are editable. Saving dispatches a composed `project-version-change` event whose `detail` contains `projectId`, `version`, `buildNumber`, `grade`, `status`, and `notes`. The host application handles persistence in its own product data model and can update the component's attributes when values change; the module does not depend on local storage or a specific framework.
+
+Grades are selected manually; the component does not calculate or assign a grade. The guide is A (excellent), B (strong), C (satisfactory), D (needs improvement), E (unsatisfactory), and F (incomplete).

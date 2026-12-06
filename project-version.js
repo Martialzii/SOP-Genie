@@ -1,4 +1,12 @@
 const template = document.createElement("template");
+const gradeDescriptions = {
+  A: "Excellent: complete, reliable, and polished.",
+  B: "Strong: works well with only minor gaps.",
+  C: "Satisfactory: core requirements are met; improvements remain.",
+  D: "Needs improvement: significant gaps affect readiness.",
+  E: "Unsatisfactory: major requirements are not met.",
+  F: "Incomplete: not functional or not ready for use.",
+};
 
 template.innerHTML = `
   <style>
@@ -170,6 +178,13 @@ template.innerHTML = `
       display: flex;
       flex-direction: column;
       gap: 8px;
+    }
+
+    .field-help {
+      margin: 0;
+      color: #78859a;
+      font-size: 12px;
+      line-height: 1.45;
     }
 
     .field input,
@@ -353,7 +368,16 @@ template.innerHTML = `
         </label>
         <label class="field">
           <span>Project grade</span>
-          <input id="grade-input" type="text" maxlength="16" />
+          <select id="grade-input" aria-describedby="grade-description">
+            <option value="">Select a grade</option>
+            <option value="A">A - Excellent</option>
+            <option value="B">B - Strong</option>
+            <option value="C">C - Satisfactory</option>
+            <option value="D">D - Needs improvement</option>
+            <option value="E">E - Unsatisfactory</option>
+            <option value="F">F - Incomplete</option>
+          </select>
+          <p class="field-help" id="grade-description" aria-live="polite"></p>
         </label>
         <label class="field">
           <span>Release status</span>
@@ -426,6 +450,7 @@ export class ProjectVersion extends HTMLElement {
     this.summaryGrade = this.shadowRoot.querySelector("#summary-grade");
     this.statusInput = this.shadowRoot.querySelector("#status-input");
     this.summaryStatus = this.shadowRoot.querySelector("#summary-status");
+    this.gradeDescription = this.shadowRoot.querySelector("#grade-description");
     this.notesInput = this.shadowRoot.querySelector("#notes-input");
     this.characterCount = this.shadowRoot.querySelector("#character-count");
 
@@ -469,6 +494,8 @@ export class ProjectVersion extends HTMLElement {
     this.summaryBuildNumber.textContent = buildNumber || "—";
     this.summaryGrade.textContent = grade || "—";
     this.summaryStatus.textContent = status;
+    this.gradeDescription.textContent =
+      gradeDescriptions[grade] || "Choose the grade that best reflects the project's current readiness.";
     this.shadowRoot.querySelector("#updated-date").textContent = updatedDate;
     this.shadowRoot.querySelector("#updated-by").textContent = updatedBy;
     this.updateCharacterCount();
@@ -482,6 +509,11 @@ export class ProjectVersion extends HTMLElement {
     });
 
     this.notesInput.addEventListener("input", () => this.updateCharacterCount());
+    this.gradeInput.addEventListener("change", () => {
+      this.gradeDescription.textContent =
+        gradeDescriptions[this.gradeInput.value] ||
+        "Choose the grade that best reflects the project's current readiness.";
+    });
 
     this.shadowRoot.querySelector("#save-button").addEventListener("click", () => {
       const version = this.versionInput.value.trim().replace(/^v/i, "");
