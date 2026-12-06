@@ -359,8 +359,16 @@ template.innerHTML = `
     <div class="version-details" id="version-details">
       <div class="field-grid">
         <label class="field">
-          <span>Version</span>
-          <input id="version-input" type="text" maxlength="24" />
+          <span>Major version</span>
+          <input id="major-input" type="number" min="0" max="999999999" step="1" required />
+        </label>
+        <label class="field">
+          <span>Minor version</span>
+          <input id="minor-input" type="number" min="0" max="999999999" step="1" required />
+        </label>
+        <label class="field">
+          <span>Patch version</span>
+          <input id="patch-input" type="number" min="0" max="999999999" step="1" required />
         </label>
         <label class="field">
           <span>Build number</span>
@@ -442,7 +450,9 @@ export class ProjectVersion extends HTMLElement {
 
     this.card = this.shadowRoot.querySelector("#version-card");
     this.toggle = this.shadowRoot.querySelector("#version-toggle");
-    this.versionInput = this.shadowRoot.querySelector("#version-input");
+    this.majorInput = this.shadowRoot.querySelector("#major-input");
+    this.minorInput = this.shadowRoot.querySelector("#minor-input");
+    this.patchInput = this.shadowRoot.querySelector("#patch-input");
     this.buildNumberInput = this.shadowRoot.querySelector("#build-number-input");
     this.gradeInput = this.shadowRoot.querySelector("#grade-input");
     this.summaryVersion = this.shadowRoot.querySelector("#summary-version");
@@ -470,9 +480,13 @@ export class ProjectVersion extends HTMLElement {
   }
 
   readAttributes() {
+    const version = this.getAttribute("version") || "";
+    const versionParts = this.parseVersion(version);
+
     return {
       projectId: this.getAttribute("project-id") || "",
-      version: this.getAttribute("version") || "",
+      version,
+      ...versionParts,
       buildNumber: this.getAttribute("build-number") || "",
       grade: this.getAttribute("grade") || "",
       status: this.getAttribute("status") || "Stable",
@@ -482,10 +496,31 @@ export class ProjectVersion extends HTMLElement {
     };
   }
 
-  renderValues() {
-    const { version, buildNumber, grade, status, notes, updatedDate, updatedBy } = this.values;
+  parseVersion(version) {
+    const match = /^v?(0|[1-9]\d*)\.(0|[1-9]\d*)\.(0|[1-9]\d*)$/.exec(version.trim());
 
-    this.versionInput.value = version;
+    return match
+      ? { major: match[1], minor: match[2], patch: match[3] }
+      : { major: "", minor: "", patch: "" };
+  }
+
+  renderValues() {
+    const {
+      version,
+      major,
+      minor,
+      patch,
+      buildNumber,
+      grade,
+      status,
+      notes,
+      updatedDate,
+      updatedBy,
+    } = this.values;
+
+    this.majorInput.value = major;
+    this.minorInput.value = minor;
+    this.patchInput.value = patch;
     this.buildNumberInput.value = buildNumber;
     this.gradeInput.value = grade;
     this.statusInput.value = status;
@@ -516,16 +551,24 @@ export class ProjectVersion extends HTMLElement {
     });
 
     this.shadowRoot.querySelector("#save-button").addEventListener("click", () => {
-      const version = this.versionInput.value.trim().replace(/^v/i, "");
+      const versionInputs = [this.majorInput, this.minorInput, this.patchInput];
+      const invalidInput = versionInputs.find(
+        (input) => !input.value || !input.validity.valid || !Number.isSafeInteger(Number(input.value)),
+      );
 
-      if (!version) {
-        this.versionInput.focus();
+      if (invalidInput) {
+        invalidInput.reportValidity();
         return;
       }
 
+      const [major, minor, patch] = versionInputs.map((input) => String(Number(input.value)));
+      const version = `${major}.${minor}.${patch}`;
       const saved = {
         projectId: this.values.projectId,
         version,
+        major,
+        minor,
+        patch,
         buildNumber: this.buildNumberInput.value.trim(),
         grade: this.gradeInput.value.trim(),
         status: this.statusInput.value,
