@@ -216,6 +216,57 @@ template.innerHTML = `
       margin-top: 18px;
     }
 
+    .dependencies {
+      margin-top: 22px;
+    }
+
+    .dependencies-heading {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+    }
+
+    .dependencies-heading h2 {
+      margin: 0;
+      color: #39475d;
+      font-size: 15px;
+    }
+
+    .dependencies-heading p {
+      margin: 4px 0 0;
+    }
+
+    .dependency-list {
+      display: grid;
+      gap: 12px;
+      margin-top: 14px;
+    }
+
+    .dependency-row {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) auto;
+      align-items: end;
+      gap: 12px;
+    }
+
+    .dependency-remove {
+      min-height: 44px;
+      padding: 0 8px;
+      border: 0;
+      color: #66748a;
+      background: transparent;
+      font-weight: 700;
+    }
+
+    .dependency-remove:hover {
+      color: #a43939;
+    }
+
+    .dependency-empty {
+      margin: 12px 0 0;
+    }
+
     .section-heading {
       display: flex;
       justify-content: space-between;
@@ -314,6 +365,25 @@ template.innerHTML = `
         grid-template-columns: 1fr;
       }
 
+      .dependency-row {
+        grid-template-columns: minmax(0, 1fr) auto;
+        grid-template-areas:
+          "name remove"
+          "version remove";
+      }
+
+      .dependency-name-field {
+        grid-area: name;
+      }
+
+      .dependency-version-field {
+        grid-area: version;
+      }
+
+      .dependency-remove {
+        grid-area: remove;
+      }
+
       .release-meta {
         gap: 14px;
       }
@@ -349,6 +419,8 @@ template.innerHTML = `
           Build <strong id="summary-build-number"></strong>
           <span aria-hidden="true">·</span>
           Grade <strong id="summary-grade"></strong>
+          <span aria-hidden="true">·</span>
+          Dependencies <strong id="summary-dependency-count">0</strong>
         </span>
         <svg class="chevron" viewBox="0 0 24 24" aria-hidden="true">
           <path d="m6 9 6 6 6-6" />
@@ -398,6 +470,20 @@ template.innerHTML = `
         </label>
       </div>
 
+      <section class="dependencies" aria-labelledby="dependencies-heading">
+        <div class="dependencies-heading">
+          <div>
+            <h2 id="dependencies-heading">Build dependencies</h2>
+            <p class="field-help">Record each dependency and the exact version used.</p>
+          </div>
+          <button class="text-button" type="button" id="add-dependency">+ Add dependency</button>
+        </div>
+        <div class="dependency-list" id="dependency-list"></div>
+        <p class="field-help dependency-empty" id="dependency-empty">
+          No dependencies recorded for this build.
+        </p>
+      </section>
+
       <div class="release-notes">
         <div class="section-heading">
           <span>Release notes</span>
@@ -430,6 +516,7 @@ export class ProjectVersion extends HTMLElement {
     "project-id",
     "version",
     "build-number",
+    "dependencies",
     "grade",
     "status",
     "updated-date",
@@ -458,6 +545,10 @@ export class ProjectVersion extends HTMLElement {
     this.summaryVersion = this.shadowRoot.querySelector("#summary-version");
     this.summaryBuildNumber = this.shadowRoot.querySelector("#summary-build-number");
     this.summaryGrade = this.shadowRoot.querySelector("#summary-grade");
+    this.summaryDependencyCount = this.shadowRoot.querySelector("#summary-dependency-count");
+    this.dependencyList = this.shadowRoot.querySelector("#dependency-list");
+    this.emptyDependencies = this.shadowRoot.querySelector("#dependency-empty");
+    this.addDependencyButton = this.shadowRoot.querySelector("#add-dependency");
     this.statusInput = this.shadowRoot.querySelector("#status-input");
     this.summaryStatus = this.shadowRoot.querySelector("#summary-status");
     this.gradeDescription = this.shadowRoot.querySelector("#grade-description");
@@ -482,18 +573,47 @@ export class ProjectVersion extends HTMLElement {
   readAttributes() {
     const version = this.getAttribute("version") || "";
     const versionParts = this.parseVersion(version);
+    const dependencies = this.parseDependencies(this.getAttribute("dependencies"));
 
     return {
       projectId: this.getAttribute("project-id") || "",
       version,
       ...versionParts,
       buildNumber: this.getAttribute("build-number") || "",
+      dependencies,
       grade: this.getAttribute("grade") || "",
       status: this.getAttribute("status") || "Stable",
       notes: this.getAttribute("notes") || "",
       updatedDate: this.getAttribute("updated-date") || "Not available",
       updatedBy: this.getAttribute("updated-by") || "Unknown",
     };
+  }
+
+  parseDependencies(serializedDependencies) {
+    if (!serializedDependencies) {
+      return [];
+    }
+
+    const dependencies = JSON.parse(serializedDependencies);
+
+    if (
+      !Array.isArray(dependencies) ||
+      dependencies.some(
+        (dependency) =>
+          !dependency ||
+          typeof dependency.name !== "string" ||
+          !dependency.name.trim() ||
+          typeof dependency.version !== "string" ||
+          !dependency.version.trim(),
+      )
+    ) {
+      throw new TypeError('The "dependencies" attribute must be a JSON array of name/version objects.');
+    }
+
+    return dependencies.map(({ name, version }) => ({
+      name: name.trim(),
+      version: version.trim(),
+    }));
   }
 
   parseVersion(version) {
@@ -511,6 +631,7 @@ export class ProjectVersion extends HTMLElement {
       minor,
       patch,
       buildNumber,
+      dependencies,
       grade,
       status,
       notes,
@@ -522,6 +643,7 @@ export class ProjectVersion extends HTMLElement {
     this.minorInput.value = minor;
     this.patchInput.value = patch;
     this.buildNumberInput.value = buildNumber;
+    this.renderDependencies(dependencies);
     this.gradeInput.value = grade;
     this.statusInput.value = status;
     this.notesInput.value = notes;
@@ -534,6 +656,93 @@ export class ProjectVersion extends HTMLElement {
     this.shadowRoot.querySelector("#updated-date").textContent = updatedDate;
     this.shadowRoot.querySelector("#updated-by").textContent = updatedBy;
     this.updateCharacterCount();
+  }
+
+  renderDependencies(dependencies) {
+    this.dependencyList.replaceChildren();
+
+    for (const dependency of dependencies) {
+      this.dependencyList.append(this.createDependencyRow(dependency));
+    }
+
+    this.updateDependencySummary();
+  }
+
+  updateDependencySummary() {
+    const rows = [...this.dependencyList.querySelectorAll(".dependency-row")];
+    const completeRows = rows.filter((row) => {
+      const inputs = row.querySelectorAll("input");
+      return inputs[0].value.trim() && inputs[1].value.trim();
+    });
+
+    this.emptyDependencies.hidden = rows.length > 0;
+    this.summaryDependencyCount.textContent = String(completeRows.length);
+  }
+
+  createDependencyRow(dependency) {
+    const row = this.ownerDocument.createElement("div");
+    row.className = "dependency-row";
+
+    const nameLabel = this.ownerDocument.createElement("label");
+    nameLabel.className = "field dependency-name-field";
+    const nameCaption = this.ownerDocument.createElement("span");
+    nameCaption.textContent = "Dependency";
+    const nameInput = this.ownerDocument.createElement("input");
+    nameInput.type = "text";
+    nameInput.maxLength = 100;
+    nameInput.placeholder = "Package or tool name";
+    nameInput.setAttribute("aria-label", "Dependency name");
+    nameInput.value = dependency.name;
+    nameLabel.append(nameCaption, nameInput);
+
+    const versionLabel = this.ownerDocument.createElement("label");
+    versionLabel.className = "field dependency-version-field";
+    const versionCaption = this.ownerDocument.createElement("span");
+    versionCaption.textContent = "Pinned version";
+    const versionInput = this.ownerDocument.createElement("input");
+    versionInput.type = "text";
+    versionInput.maxLength = 100;
+    versionInput.placeholder = "Exact version or revision";
+    versionInput.setAttribute("aria-label", "Dependency version");
+    versionInput.value = dependency.version;
+    versionLabel.append(versionCaption, versionInput);
+
+    const removeButton = this.ownerDocument.createElement("button");
+    removeButton.type = "button";
+    removeButton.className = "dependency-remove";
+    removeButton.textContent = "Remove";
+    removeButton.setAttribute(
+      "aria-label",
+      `Remove ${dependency.name || "dependency"}`,
+    );
+
+    row.append(nameLabel, versionLabel, removeButton);
+    return row;
+  }
+
+  readDependenciesFromForm() {
+    const rows = [...this.dependencyList.querySelectorAll(".dependency-row")];
+
+    for (const row of rows) {
+      const inputs = row.querySelectorAll("input");
+      const name = inputs[0].value.trim();
+      const version = inputs[1].value.trim();
+
+      if (!name || !version) {
+        const invalidInput = !name ? inputs[0] : inputs[1];
+        invalidInput.setCustomValidity("Enter both a dependency name and its pinned version.");
+        invalidInput.reportValidity();
+        return null;
+      }
+    }
+
+    return rows.map((row) => {
+      const [nameInput, versionInput] = row.querySelectorAll("input");
+      return {
+        name: nameInput.value.trim(),
+        version: versionInput.value.trim(),
+      };
+    });
   }
 
   bindEvents() {
@@ -550,6 +759,28 @@ export class ProjectVersion extends HTMLElement {
         "Choose the grade that best reflects the project's current readiness.";
     });
 
+    this.addDependencyButton.addEventListener("click", () => {
+      const row = this.createDependencyRow({ name: "", version: "" });
+      this.dependencyList.append(row);
+      this.emptyDependencies.hidden = true;
+      row.querySelector("input").focus();
+    });
+
+    this.dependencyList.addEventListener("input", (event) => {
+      if (event.target instanceof HTMLInputElement) {
+        event.target.setCustomValidity("");
+        this.updateDependencySummary();
+      }
+    });
+
+    this.dependencyList.addEventListener("click", (event) => {
+      const button = event.target.closest(".dependency-remove");
+      if (button) {
+        button.closest(".dependency-row").remove();
+        this.updateDependencySummary();
+      }
+    });
+
     this.shadowRoot.querySelector("#save-button").addEventListener("click", () => {
       const versionInputs = [this.majorInput, this.minorInput, this.patchInput];
       const invalidInput = versionInputs.find(
@@ -558,6 +789,11 @@ export class ProjectVersion extends HTMLElement {
 
       if (invalidInput) {
         invalidInput.reportValidity();
+        return;
+      }
+
+      const dependencies = this.readDependenciesFromForm();
+      if (!dependencies) {
         return;
       }
 
@@ -570,6 +806,7 @@ export class ProjectVersion extends HTMLElement {
         minor,
         patch,
         buildNumber: this.buildNumberInput.value.trim(),
+        dependencies,
         grade: this.gradeInput.value.trim(),
         status: this.statusInput.value,
         notes: this.notesInput.value,
