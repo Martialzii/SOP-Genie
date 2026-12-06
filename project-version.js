@@ -1,0 +1,528 @@
+const template = document.createElement("template");
+
+template.innerHTML = `
+  <style>
+    :host {
+      display: block;
+      max-width: 1056px;
+      margin: 0 auto;
+      color: #17233d;
+      font: inherit;
+    }
+
+    *,
+    *::before,
+    *::after {
+      box-sizing: border-box;
+    }
+
+    button,
+    input,
+    select,
+    textarea {
+      font: inherit;
+    }
+
+    button,
+    select {
+      cursor: pointer;
+    }
+
+    .version-card {
+      overflow: hidden;
+      border: 1px solid #e2e7ef;
+      border-radius: 14px;
+      background: #fff;
+      box-shadow: 0 12px 36px rgba(40, 62, 103, 0.06);
+    }
+
+    .version-summary {
+      display: flex;
+      width: 100%;
+      min-height: 86px;
+      align-items: center;
+      justify-content: space-between;
+      padding: 16px 22px;
+      border: 0;
+      color: inherit;
+      background: #fff;
+      text-align: left;
+    }
+
+    .version-summary:hover {
+      background: #fbfcfe;
+    }
+
+    .version-title,
+    .summary-meta {
+      display: flex;
+      align-items: center;
+    }
+
+    .version-title {
+      gap: 14px;
+    }
+
+    .version-icon {
+      display: grid;
+      width: 48px;
+      height: 48px;
+      place-items: center;
+      border-radius: 10px;
+      color: #3b64ad;
+      background: #edf3ff;
+    }
+
+    .version-icon svg {
+      width: 25px;
+      fill: none;
+      stroke: currentColor;
+      stroke-width: 1.7;
+      stroke-linecap: round;
+      stroke-linejoin: round;
+    }
+
+    .label,
+    .field > span,
+    .release-meta span,
+    .section-heading {
+      color: #7a8699;
+      font-size: 12px;
+      font-weight: 700;
+    }
+
+    .version-title strong {
+      display: block;
+      margin-top: 4px;
+      color: #1d2c47;
+      font-size: 18px;
+    }
+
+    .summary-meta {
+      gap: 18px;
+    }
+
+    .build-grade-summary {
+      color: #78859a;
+      font-size: 12px;
+    }
+
+    .build-grade-summary strong {
+      color: #39475d;
+      font-weight: 700;
+    }
+
+    .status {
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      color: #4d5b70;
+      font-size: 13px;
+      font-weight: 700;
+    }
+
+    .status > span:first-child {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: #4eaa78;
+      box-shadow: 0 0 0 3px #eaf7ef;
+    }
+
+    .chevron {
+      width: 18px;
+      fill: none;
+      stroke: #7c889b;
+      stroke-width: 2;
+      stroke-linecap: round;
+      stroke-linejoin: round;
+      transition: transform 180ms ease;
+    }
+
+    .version-card.collapsed .chevron {
+      transform: rotate(-90deg);
+    }
+
+    .version-details {
+      max-height: 760px;
+      padding: 22px;
+      border-top: 1px solid #edf0f5;
+      opacity: 1;
+      overflow: hidden;
+      transition: max-height 220ms ease, padding 220ms ease, opacity 150ms ease;
+    }
+
+    .version-card.collapsed .version-details {
+      max-height: 0;
+      padding-top: 0;
+      padding-bottom: 0;
+      border-top-color: transparent;
+      opacity: 0;
+    }
+
+    .field-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 16px;
+    }
+
+    .field {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .field input,
+    .field select,
+    .release-notes textarea {
+      width: 100%;
+      border: 1px solid #dde4ee;
+      border-radius: 8px;
+      color: #24324a;
+      background: #fff;
+      outline: none;
+      transition: border-color 150ms ease, box-shadow 150ms ease;
+    }
+
+    .field input,
+    .field select {
+      height: 44px;
+      padding: 0 12px;
+    }
+
+    .field input:focus,
+    .field select:focus,
+    .release-notes textarea:focus {
+      border-color: #718dc4;
+      box-shadow: 0 0 0 3px rgba(49, 89, 168, 0.09);
+    }
+
+    .release-notes {
+      margin-top: 18px;
+    }
+
+    .section-heading {
+      display: flex;
+      justify-content: space-between;
+      margin-bottom: 8px;
+    }
+
+    .section-heading span:last-child {
+      color: #a0a8b6;
+      font-weight: 600;
+    }
+
+    .release-notes textarea {
+      min-height: 96px;
+      resize: vertical;
+      padding: 12px;
+      line-height: 1.55;
+    }
+
+    .release-meta {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      margin-top: 18px;
+      padding: 16px 0;
+      border-top: 1px solid #edf0f5;
+      border-bottom: 1px solid #edf0f5;
+    }
+
+    .release-meta div {
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+    }
+
+    .release-meta strong {
+      color: #39475d;
+      font-size: 13px;
+    }
+
+    .card-actions {
+      display: flex;
+      justify-content: flex-end;
+      gap: 10px;
+      padding-top: 18px;
+    }
+
+    .primary-button,
+    .text-button {
+      min-height: 42px;
+      border-radius: 9px;
+      font-weight: 700;
+    }
+
+    .text-button {
+      padding: 0 14px;
+      border: 0;
+      color: #66748a;
+      background: transparent;
+    }
+
+    .primary-button {
+      padding: 0 17px;
+      border: 1px solid #3159a8;
+      color: #fff;
+      background: #3159a8;
+      box-shadow: 0 4px 12px rgba(49, 89, 168, 0.16);
+    }
+
+    .primary-button:hover {
+      background: #294d96;
+    }
+
+    @media (max-width: 1120px) {
+      :host {
+        margin-right: 32px;
+        margin-left: 32px;
+      }
+    }
+
+    @media (max-width: 640px) {
+      .version-summary {
+        min-height: 78px;
+        padding: 14px 16px;
+      }
+
+      .version-icon {
+        width: 42px;
+        height: 42px;
+      }
+
+      .status {
+        display: none;
+      }
+
+      .field-grid,
+      .release-meta {
+        grid-template-columns: 1fr;
+      }
+
+      .release-meta {
+        gap: 14px;
+      }
+
+      .version-details {
+        padding: 16px;
+      }
+    }
+  </style>
+  <section class="version-card" id="version-card">
+    <button
+      class="version-summary"
+      type="button"
+      id="version-toggle"
+      aria-expanded="true"
+      aria-controls="version-details"
+    >
+      <span class="version-title">
+        <span class="version-icon" aria-hidden="true">
+          <svg viewBox="0 0 24 24">
+            <path d="M20 7 12 3 4 7v10l8 4 8-4V7Z" />
+            <path d="m4 7 8 4 8-4M12 11v10" />
+          </svg>
+        </span>
+        <span>
+          <span class="label">Project version</span>
+          <strong id="summary-version"></strong>
+        </span>
+      </span>
+      <span class="summary-meta">
+        <span class="status"><span></span> <span id="summary-status"></span></span>
+        <span class="build-grade-summary">
+          Build <strong id="summary-build-number"></strong>
+          <span aria-hidden="true">·</span>
+          Grade <strong id="summary-grade"></strong>
+        </span>
+        <svg class="chevron" viewBox="0 0 24 24" aria-hidden="true">
+          <path d="m6 9 6 6 6-6" />
+        </svg>
+      </span>
+    </button>
+
+    <div class="version-details" id="version-details">
+      <div class="field-grid">
+        <label class="field">
+          <span>Version</span>
+          <input id="version-input" type="text" maxlength="24" />
+        </label>
+        <label class="field">
+          <span>Build number</span>
+          <input id="build-number-input" type="text" maxlength="32" />
+        </label>
+        <label class="field">
+          <span>Project grade</span>
+          <input id="grade-input" type="text" maxlength="16" />
+        </label>
+        <label class="field">
+          <span>Release status</span>
+          <select id="status-input">
+            <option>Stable</option>
+            <option>Beta</option>
+            <option>In development</option>
+            <option>Archived</option>
+          </select>
+        </label>
+      </div>
+
+      <div class="release-notes">
+        <div class="section-heading">
+          <span>Release notes</span>
+          <span id="character-count"></span>
+        </div>
+        <textarea id="notes-input" maxlength="500"></textarea>
+      </div>
+
+      <div class="release-meta">
+        <div>
+          <span>Last updated</span>
+          <strong id="updated-date"></strong>
+        </div>
+        <div>
+          <span>Updated by</span>
+          <strong id="updated-by"></strong>
+        </div>
+      </div>
+
+      <div class="card-actions">
+        <button class="text-button" type="button" id="cancel-button">Cancel</button>
+        <button class="primary-button" type="button" id="save-button">Save changes</button>
+      </div>
+    </div>
+  </section>
+`;
+
+export class ProjectVersion extends HTMLElement {
+  static observedAttributes = [
+    "project-id",
+    "version",
+    "build-number",
+    "grade",
+    "status",
+    "updated-date",
+    "updated-by",
+    "notes",
+  ];
+
+  constructor() {
+    super();
+    this.attachShadow({ mode: "open" });
+    this.shadowRoot.append(template.content.cloneNode(true));
+  }
+
+  connectedCallback() {
+    if (this.initialized) {
+      return;
+    }
+
+    this.card = this.shadowRoot.querySelector("#version-card");
+    this.toggle = this.shadowRoot.querySelector("#version-toggle");
+    this.versionInput = this.shadowRoot.querySelector("#version-input");
+    this.buildNumberInput = this.shadowRoot.querySelector("#build-number-input");
+    this.gradeInput = this.shadowRoot.querySelector("#grade-input");
+    this.summaryVersion = this.shadowRoot.querySelector("#summary-version");
+    this.summaryBuildNumber = this.shadowRoot.querySelector("#summary-build-number");
+    this.summaryGrade = this.shadowRoot.querySelector("#summary-grade");
+    this.statusInput = this.shadowRoot.querySelector("#status-input");
+    this.summaryStatus = this.shadowRoot.querySelector("#summary-status");
+    this.notesInput = this.shadowRoot.querySelector("#notes-input");
+    this.characterCount = this.shadowRoot.querySelector("#character-count");
+
+    this.initialized = true;
+    this.values = this.readAttributes();
+    this.renderValues();
+    this.bindEvents();
+  }
+
+  attributeChangedCallback(name, oldValue, newValue) {
+    if (oldValue === newValue || !this.initialized) {
+      return;
+    }
+
+    this.values = this.readAttributes();
+    this.renderValues();
+  }
+
+  readAttributes() {
+    return {
+      projectId: this.getAttribute("project-id") || "",
+      version: this.getAttribute("version") || "",
+      buildNumber: this.getAttribute("build-number") || "",
+      grade: this.getAttribute("grade") || "",
+      status: this.getAttribute("status") || "Stable",
+      notes: this.getAttribute("notes") || "",
+      updatedDate: this.getAttribute("updated-date") || "Not available",
+      updatedBy: this.getAttribute("updated-by") || "Unknown",
+    };
+  }
+
+  renderValues() {
+    const { version, buildNumber, grade, status, notes, updatedDate, updatedBy } = this.values;
+
+    this.versionInput.value = version;
+    this.buildNumberInput.value = buildNumber;
+    this.gradeInput.value = grade;
+    this.statusInput.value = status;
+    this.notesInput.value = notes;
+    this.summaryVersion.textContent = `v${version}`;
+    this.summaryBuildNumber.textContent = buildNumber || "—";
+    this.summaryGrade.textContent = grade || "—";
+    this.summaryStatus.textContent = status;
+    this.shadowRoot.querySelector("#updated-date").textContent = updatedDate;
+    this.shadowRoot.querySelector("#updated-by").textContent = updatedBy;
+    this.updateCharacterCount();
+  }
+
+  bindEvents() {
+    this.toggle.addEventListener("click", () => {
+      const expanded = this.toggle.getAttribute("aria-expanded") === "true";
+      this.toggle.setAttribute("aria-expanded", String(!expanded));
+      this.card.classList.toggle("collapsed", expanded);
+    });
+
+    this.notesInput.addEventListener("input", () => this.updateCharacterCount());
+
+    this.shadowRoot.querySelector("#save-button").addEventListener("click", () => {
+      const version = this.versionInput.value.trim().replace(/^v/i, "");
+
+      if (!version) {
+        this.versionInput.focus();
+        return;
+      }
+
+      const saved = {
+        projectId: this.values.projectId,
+        version,
+        buildNumber: this.buildNumberInput.value.trim(),
+        grade: this.gradeInput.value.trim(),
+        status: this.statusInput.value,
+        notes: this.notesInput.value,
+      };
+
+      this.values = { ...this.values, ...saved };
+      this.renderValues();
+      this.dispatchEvent(
+        new CustomEvent("project-version-change", {
+          bubbles: true,
+          composed: true,
+          detail: saved,
+        }),
+      );
+    });
+
+    this.shadowRoot.querySelector("#cancel-button").addEventListener("click", () => {
+      this.renderValues();
+      this.card.classList.add("collapsed");
+      this.toggle.setAttribute("aria-expanded", "false");
+    });
+  }
+
+  updateCharacterCount() {
+    this.characterCount.textContent = `${this.notesInput.value.length} / 500`;
+  }
+}
+
+if (!customElements.get("project-version")) {
+  customElements.define("project-version", ProjectVersion);
+}
